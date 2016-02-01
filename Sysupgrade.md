@@ -158,3 +158,27 @@ echo "$NEXTVER" > $NEXT_FILE
 retrieve_and_deploy
 ```
 
+## The Logic
+
+该脚本首先从指定链接下载升级配置文件，保存在`/etc/mininas/sysupgrade/tmp/sysupgrade`路径。
+
+该文件格式如下：
+
+```
+#           source  target
+REVISION    0       1
+
+# files
+BOOT        0       1       http://sysupgrade.wisnuc.com/NasUpdate/files/barcelona-sysupgrade-0000-0001.tar     c24175180a4603c4a5c71c7876bae26a
+```
+
+REVISION行表示了升级路径，如果有多行，第一行source匹配的生效。
+
+BOOT行表示了针对生效的升级路径，需下载的升级包文件的http链接，以及它的md5值。
+
+下载程序如果成功下载此包且md5校验通过，会把包内文件展开放在p2分区的/boot目录下；原有/boot目录会被删除；
+
+该升级包内应该带有含有initramfs的内核，cmdline，保证系统可以在kexec之后可以从p2分区启动；initramfs内的init脚本负责执行升级程序；为了调试方便，initramfs内的init程序会在完成基本的挂载设置之后，调用/boot/sysupgrade脚本执行升级操作；
+
+/boot/sysupgrade脚本：
+
